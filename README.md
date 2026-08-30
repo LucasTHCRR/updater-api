@@ -1,0 +1,185 @@
+# updater-api
+
+A small, plugin-agnostic Java library for Bukkit/Paper plugins that unifies
+auto-update checks and downloads across platforms: **Modrinth, Hangar,
+CurseForge (optional), GitHub Releases, Codeberg/Gitea Releases, and Maven
+repositories**.
+
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![Java](https://img.shields.io/badge/Java-17%2B-orange.svg)](pom.xml)
+
+## Why
+
+Every plugin used to rewrite the same update logic: compare versions, download
+the file, verify a hash, stage it safely into Bukkit's update folder. This
+library takes that over — configure providers, call `checkForUpdates()` and
+`stage()`/`checkAndStage()`, done.
+
+## Architecture
+
+```
+UpdateProvider (interface)
+ ├─ ModrinthProvider          SHA-512 verified
+ ├─ HangarProvider            SHA-256 verified
+ ├─ CurseForgeProvider        SHA-1 verified; isEnabled() == false without an API key
+ ├─ GitHubReleasesProvider    size-checked only
+ ├─ CodebergProvider          size-checked only (Gitea API, works for self-hosted instances too)
+ └─ MavenProvider             size-checked only (reads maven-metadata.xml)
+
+UpdaterAPI
+ └─ queries every registered, enabled provider and picks the highest version
+
+AutoUpdater
+ └─ downloads an UpdateVersion, verifies its hash (when present) and stages it
+    safely into Bukkit's update folder — never the running jar itself
+```
+
+`UpdateProvider`, `UpdaterAPI` and `AutoUpdater` are plain Java with no Bukkit
+dependency; `AutoUpdater.stage(...)` merely takes a `File` for your own jar and
+one for the update folder (typically `Bukkit.getUpdateFolderFile()`), so the
+core is testable outside a server too.
+
+## Getting it
+
+Published to Codeberg's Maven registry.
+
+**Maven**
+
+```xml
+<repositories>
+    <repository>
+        <id>codeberg</id>
+        <url>https://codeberg.org/api/packages/LucasTHCR/maven</url>
+    </repository>
+</repositories>
+
+<dependency>
+    <groupId>de.empireblocks</groupId>
+    <artifactId>updater-api</artifactId>
+    <version>1.0.0</version>
+</dependency>
+```
+
+**Gradle (Kotlin DSL)**
+
+```kotlin
+repositories {
+    maven("https://codeberg.org/api/packages/LucasTHCR/maven")
+}
+
+dependencies {
+    implementation("de.empireblocks:updater-api:1.0.0")
+}
+```
+
+The jar is ~44 KB and has no runtime dependencies of its own: it uses Gson,
+which Bukkit/Paper already provide on the server classpath, so Gson is declared
+`provided` here. Shade the library into your plugin (relocating it is a good
+idea if other plugins might bundle it too), or copy the sources — the Apache-2.0
+licence permits both.
+
+## Usage
+
+```java
+String userAgent = "MyAuthor/" + getDescription().getVersion() + " (contact@example.com)";
+
+UpdaterAPI updater = UpdaterAPI.builder(getDescription().getVersion(), userAgent)
+        // the fixed Modrinth project ID (e.g. "AANobbMI"), not the slug/name —
+        // names are neither unique nor stable
+        .addProvider(new ModrinthProvider("AANobbMI", userAgent))
+        .addProvider(new HangarProvider("Author", "Slug", userAgent))
+        .addProvider(new CurseForgeProvider(123456L, curseForgeApiKeyOrNull, userAgent))
+        .addProvider(new CodebergProvider("user", "repo", userAgent))
+        .minecraftVersion("1.21.4")
+        .build();
+
+AutoUpdater autoUpdater = new AutoUpdater(updater, userAgent);
+
+// asynchronously, e.g. in onEnable():
+Bukkit.getScheduler().runTaskAsynchronously(this, () -> {
+    AutoUpdater.Result result = autoUpdater.checkAndStage(getFile(), Bukkit.getUpdateFolderFile());
+    autoUpdater.logResult(result, getLogger(), getDescription().getName());
+});
+```
+
+Every network call blocks. Never run a check on the server main thread.
+
+Full example: [`examples/ExamplePluginIntegration.java`](examples/ExamplePluginIntegration.java)
+(not part of the library, reference only).
+
+### Results
+
+`AutoUpdater.Result` carries a `Status`:
+
+| Status | Meaning |
+| --- | --- |
+| `STAGED` | downloaded and placed in the update folder; applied on next restart |
+| `ALREADY_STAGED` | that exact version is already waiting there |
+| `UP_TO_DATE` | the running version is the newest one found |
+| `FAILED` | nothing was staged; `detail()` says why |
+| `DISABLED` | reserved for callers that gate updating behind a config option |
+
+## Adding providers without special-case code
+
+A provider missing required configuration reports `isEnabled() == false`
+instead of throwing. `CurseForgeProvider`, for instance, can always be
+registered; with no API key set it is skipped automatically by
+`UpdaterAPI.checkForUpdates()` — the calling code does not have to check.
+
+Writing your own provider means implementing one method:
+
+```java
+public final class MyProvider implements UpdateProvider {
+    public String name() { return "MyHost"; }
+
+    public UpdateVersion fetchLatest(String minecraftVersion, Set<String> acceptedTypes) throws Exception {
+        return new UpdateVersion("1.2.3", "MyPlugin-1.2.3.jar",
+                "https://example.com/MyPlugin-1.2.3.jar", 123456L, name());
+    }
+}
+```
+
+Throwing is fine — `UpdaterAPI` logs it and carries on with the other providers.
+
+## Security
+
+- Only HTTPS download URLs are accepted, for the API calls as well as the file.
+- Downloads are capped at 100 MB, checked against the declared `Content-Length`
+  and again while streaming.
+- Where a hash is available (Modrinth SHA-512, Hangar SHA-256, CurseForge SHA-1)
+  it is verified; the algorithm lives in `UpdateVersion.hashAlgorithm()`, so
+  `Downloader` is not hard-wired to one.
+- Without a hash (GitHub, Codeberg, Maven) at least the expected file size is
+  compared.
+- `MavenProvider` parses `maven-metadata.xml` with doctype declarations and
+  external entities disabled, so a hostile repository cannot turn the parser
+  into an XXE vector.
+- The running jar is never replaced. Everything is staged through Bukkit's
+  update-folder mechanism and applied on the next start.
+- If `settings.update-folder` in `bukkit.yml` resolves to the plugins folder
+  itself, `AutoUpdater` refuses to stage rather than overwrite the running jar.
+- Only ever one file is written, and it carries the name of your own plugin
+  jar — it cannot replace or damage another plugin's file, whatever the source
+  serves.
+- Concurrent `stage()` calls are serialised; the second one returns `FAILED`
+  with "a download is already in progress" instead of two threads writing the
+  same partial file.
+
+## Requirements
+
+- Java 17 or newer
+- Gson on the runtime classpath (Bukkit/Paper provide it)
+
+## Building
+
+```bash
+mvn clean verify
+```
+
+Produces `target/updater-api-1.0.0.jar` plus sources and javadoc jars, and runs
+the unit tests.
+
+## Licence
+
+Apache License 2.0 — see [LICENSE](LICENSE) and [NOTICE](NOTICE). Use it, change
+it, ship it in a closed-source plugin; keep the licence and notice with it.

@@ -1,0 +1,12 @@
+updater-api
+Copyright 2026 LucasTHCR
+
+This product includes software developed by LucasTHCR
+(https://codeberg.org/LucasTHCR/updater-api).
+
+Licensed under the Apache License, Version 2.0.
+
+This library declares Gson (com.google.code.gson:gson, Apache License 2.0)
+as a "provided" dependency for JSON parsing. Gson is not bundled or
+redistributed with this artifact; it is expected to be present on the
+Bukkit/Paper server classpath at runtime.
