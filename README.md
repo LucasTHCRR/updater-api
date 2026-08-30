@@ -56,7 +56,7 @@ Published to Codeberg's Maven registry.
 <dependency>
     <groupId>de.empireblocks</groupId>
     <artifactId>updater-api</artifactId>
-    <version>1.0.0</version>
+    <version>1.0.1</version>
 </dependency>
 ```
 
@@ -68,7 +68,7 @@ repositories {
 }
 
 dependencies {
-    implementation("de.empireblocks:updater-api:1.0.0")
+    implementation("de.empireblocks:updater-api:1.0.1")
 }
 ```
 
@@ -161,6 +161,10 @@ Throwing is fine — `UpdaterAPI` logs it and carries on with the other provider
 - Only ever one file is written, and it carries the name of your own plugin
   jar — it cannot replace or damage another plugin's file, whatever the source
   serves.
+- `GitHubReleasesProvider` and `CodebergProvider` skip `-sources.jar`,
+  `-javadoc.jar` and `-tests.jar` assets, so a release that ships those next to
+  the plugin cannot get the wrong file staged. Pass an `assetNamePattern` to
+  both if a release carries several plugin jars.
 - Concurrent `stage()` calls are serialised; the second one returns `FAILED`
   with "a download is already in progress" instead of two threads writing the
   same partial file.
@@ -176,7 +180,7 @@ Throwing is fine — `UpdaterAPI` logs it and carries on with the other provider
 mvn clean verify
 ```
 
-Produces `target/updater-api-1.0.0.jar` plus sources and javadoc jars, and runs
+Produces `target/updater-api-1.0.1.jar` plus sources and javadoc jars, and runs
 the unit tests.
 
 ## Licence

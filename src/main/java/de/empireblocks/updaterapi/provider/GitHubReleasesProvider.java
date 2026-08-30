@@ -40,20 +40,46 @@ public final class GitHubReleasesProvider implements UpdateProvider {
 
     private static final Pattern JAR = Pattern.compile(".*\\.jar$", Pattern.CASE_INSENSITIVE);
 
+    /**
+     * Release assets that are not the plugin itself. A release commonly ships
+     * {@code -sources.jar} and {@code -javadoc.jar} next to the plugin jar, and
+     * the platform does not order assets in any meaningful way — taking the
+     * first {@code .jar} would happily stage a javadoc archive as the plugin.
+     */
+    private static final Pattern SIDE_ARTIFACT =
+            Pattern.compile(".*-(sources|javadoc|tests?)\\.jar$", Pattern.CASE_INSENSITIVE);
+
+
     private final String owner;
     private final String repo;
     private final String userAgent;
     private final boolean includePrereleases;
+    private final Pattern assetNamePattern;
 
     public GitHubReleasesProvider(String owner, String repo, String userAgent) {
         this(owner, repo, userAgent, false);
     }
 
     public GitHubReleasesProvider(String owner, String repo, String userAgent, boolean includePrereleases) {
+        this(owner, repo, userAgent, includePrereleases, null);
+    }
+
+    /**
+     * @param assetNamePattern matched against the full asset file name to pick the
+     *                         plugin jar out of a release. Pass {@code null} to use
+     *                         the default rule (any {@code .jar} that is not a
+     *                         sources/javadoc/tests artifact, shortest name first),
+     *                         or something like
+     *                         {@code Pattern.compile("MyPlugin-\\d.*\\.jar")} when a
+     *                         release carries several plugin jars.
+     */
+    public GitHubReleasesProvider(String owner, String repo, String userAgent,
+                                  boolean includePrereleases, Pattern assetNamePattern) {
         this.owner = owner;
         this.repo = repo;
         this.userAgent = userAgent;
         this.includePrereleases = includePrereleases;
+        this.assetNamePattern = assetNamePattern;
     }
 
     @Override
@@ -84,11 +110,9 @@ public final class GitHubReleasesProvider implements UpdateProvider {
             JsonArray assets = r.getAsJsonArray("assets");
             if (assets == null) continue;
 
-            for (JsonElement a : assets) {
-                JsonObject asset = a.getAsJsonObject();
+            JsonObject asset = pickAsset(assets);
+            if (asset != null) {
                 String fileName = Http.optString(asset, "name", null);
-                if (fileName == null || !JAR.matcher(fileName).matches()) continue;
-
                 String downloadUrl = Http.optString(asset, "browser_download_url", null);
                 if (downloadUrl == null) continue;
 
@@ -99,6 +123,36 @@ public final class GitHubReleasesProvider implements UpdateProvider {
             }
         }
         return null;
+    }
+
+    /**
+     * Picks the asset holding the plugin. With an explicit
+     * {@code assetNamePattern} only assets matching it qualify; otherwise every
+     * {@code .jar} that is not a recognised side artifact does, and the
+     * shortest name wins — a plugin jar is named {@code Plugin-1.2.3.jar} while
+     * anything alongside it carries an extra classifier, so it is never longer.
+     */
+    private JsonObject pickAsset(JsonArray assets) {
+        JsonObject bestAsset = null;
+        String bestName = null;
+
+        for (JsonElement a : assets) {
+            JsonObject asset = a.getAsJsonObject();
+            String fileName = Http.optString(asset, "name", null);
+            if (fileName == null || !JAR.matcher(fileName).matches()) continue;
+
+            if (assetNamePattern != null) {
+                if (!assetNamePattern.matcher(fileName).matches()) continue;
+            } else if (SIDE_ARTIFACT.matcher(fileName).matches()) {
+                continue;
+            }
+
+            if (bestName == null || fileName.length() < bestName.length()) {
+                bestAsset = asset;
+                bestName = fileName;
+            }
+        }
+        return bestAsset;
     }
 
     private static String normalizeTag(String tag) {
