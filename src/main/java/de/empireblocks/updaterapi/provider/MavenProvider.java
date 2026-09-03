@@ -32,7 +32,7 @@ import org.w3c.dom.NodeList;
  * {@code maven-metadata.xml} and builds the direct download URL to the
  * matching jar from it.
  *
- * No hash — Maven repositories typically serve checksums as separate
+ * No hash - Maven repositories typically serve checksums as separate
  * {@code .sha1}/{@code .md5} files next to the artifact, not inside the
  * metadata; deliberately not wiring that in keeps the provider simple. Anyone
  * needing the checksum can fetch it from the {@code .sha1} URL (artifact URL

@@ -38,7 +38,7 @@ import java.util.logging.Logger;
  *         .minecraftVersion("1.21.4")
  *         .build();
  *
- * // run asynchronously — this blocks on network!
+ * // run asynchronously - this blocks on network!
  * scheduler.runAsync(() -> {
  *     UpdateCheckResult result = updater.checkForUpdates();
  *     if (result.updateAvailable()) {
@@ -48,7 +48,7 @@ import java.util.logging.Logger;
  * });
  * }</pre>
  *
- * Every network access blocks — {@link #checkForUpdates()} must therefore
+ * Every network access blocks - {@link #checkForUpdates()} must therefore
  * always be called asynchronously, never on the server main thread.
  */
 public final class UpdaterAPI {
@@ -77,11 +77,11 @@ public final class UpdaterAPI {
      * Queries every enabled provider (those answering {@link UpdateProvider#isEnabled()}
      * with true) and picks the highest version across all results.
      *
-     * A single provider that throws or returns nothing is logged and skipped —
+     * A single provider that throws or returns nothing is logged and skipped -
      * it does not fail the overall check as long as at least one other provider
      * answers.
      *
-     * Blocking — to be run asynchronously by the caller.
+     * Blocking - to be run asynchronously by the caller.
      */
     public UpdateCheckResult checkForUpdates() {
         UpdateVersion best = null;

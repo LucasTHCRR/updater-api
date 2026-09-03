@@ -31,7 +31,7 @@ import java.util.regex.Pattern;
  * first asset whose file name ends in {@code .jar}.
  * https://docs.github.com/en/rest/releases/releases
  *
- * Provides no hash — GitHub releases do not carry one. Anyone needing that has
+ * Provides no hash - GitHub releases do not carry one. Anyone needing that has
  * to publish it separately as a release asset (a "checksums.txt", say) and
  * evaluate it themselves; that is deliberately not built in here, so as not to
  * prescribe a format.
@@ -43,7 +43,7 @@ public final class GitHubReleasesProvider implements UpdateProvider {
     /**
      * Release assets that are not the plugin itself. A release commonly ships
      * {@code -sources.jar} and {@code -javadoc.jar} next to the plugin jar, and
-     * the platform does not order assets in any meaningful way — taking the
+     * the platform does not order assets in any meaningful way - taking the
      * first {@code .jar} would happily stage a javadoc archive as the plugin.
      */
     private static final Pattern SIDE_ARTIFACT =
@@ -129,7 +129,7 @@ public final class GitHubReleasesProvider implements UpdateProvider {
      * Picks the asset holding the plugin. With an explicit
      * {@code assetNamePattern} only assets matching it qualify; otherwise every
      * {@code .jar} that is not a recognised side artifact does, and the
-     * shortest name wins — a plugin jar is named {@code Plugin-1.2.3.jar} while
+     * shortest name wins - a plugin jar is named {@code Plugin-1.2.3.jar} while
      * anything alongside it carries an extra classifier, so it is never longer.
      */
     private JsonObject pickAsset(JsonArray assets) {

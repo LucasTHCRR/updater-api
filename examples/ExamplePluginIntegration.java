@@ -27,7 +27,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import java.util.Set;
 
 /**
- * NOT part of the library — a reference only, showing how to wire it into a
+ * NOT part of the library - a reference only, showing how to wire it into a
  * JavaPlugin. This file lives outside src/main so the library itself stays
  * free of any Bukkit dependency; copy what you need into your own plugin.
  */
@@ -41,13 +41,13 @@ public final class ExamplePluginIntegration extends JavaPlugin {
         String userAgent = "MyAuthor/" + getDescription().getVersion()
                 + " (contact@example.com)";
 
-        // CurseForge needs no special case in the calling code — the provider
+        // CurseForge needs no special case in the calling code - the provider
         // reports isEnabled() == false when no key is set and UpdaterAPI skips it.
         String curseForgeApiKey = getConfig().getString("curseforge-api-key", null);
 
         updater = UpdaterAPI.builder(getDescription().getVersion(), userAgent)
                 // projectId = the fixed Modrinth project ID (e.g. "AANobbMI"), NOT the
-                // slug/name — otherwise a name collision could hit the wrong project.
+                // slug/name - otherwise a name collision could hit the wrong project.
                 // Found on the project page under "..." -> "Copy ID".
                 .addProvider(new ModrinthProvider("AANobbMI", userAgent))
                 .addProvider(new HangarProvider("YourAuthor", "YourPluginSlug", userAgent))
@@ -60,7 +60,7 @@ public final class ExamplePluginIntegration extends JavaPlugin {
 
         autoUpdater = new AutoUpdater(updater, userAgent);
 
-        // Bukkit's own async scheduler — no extra thread pool to shut down again.
+        // Bukkit's own async scheduler - no extra thread pool to shut down again.
         Bukkit.getScheduler().runTaskAsynchronously(this, () -> {
             AutoUpdater.Result result = autoUpdater.checkAndStage(
                     getFile(), Bukkit.getUpdateFolderFile());

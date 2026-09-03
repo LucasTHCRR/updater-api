@@ -27,7 +27,7 @@ public final class Versions {
      * Compares {@code a} and {@code b} numerically: negative if a &lt; b, 0 if equal.
      *
      * Only the leading, dot-separated numeric part counts, and a leading "v" is
-     * ignored — so "v2.7.1-RELEASE" and "2.7.1" are equal. A missing component
+     * ignored - so "v2.7.1-RELEASE" and "2.7.1" are equal. A missing component
      * counts as 0 (2.7 == 2.7.0, 2.7 &lt; 2.7.1). If nothing numeric can be
      * found, the comparison falls back to lexicographic order rather than
      * wrongly claiming an update.

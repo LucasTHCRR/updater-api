@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Version comparison decides whether a server downloads a new jar for itself —
+ * Version comparison decides whether a server downloads a new jar for itself -
  * a bug here either never picks up an update or keeps pushing an older version
  * into the update folder. The emphasis is therefore on the shapes the providers
  * actually return: git tags with a "v", Modrinth version numbers with a suffix,

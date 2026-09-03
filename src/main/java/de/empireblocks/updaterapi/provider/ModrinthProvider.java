@@ -33,7 +33,7 @@ import java.util.Set;
  *
  * {@code projectId} must be the fixed, alphanumeric project ID (e.g.
  * "AANobbMI"), not the slug from the URL. The slug can change and is not
- * necessarily unique — two plugins can be named alike, so a name-based call
+ * necessarily unique - two plugins can be named alike, so a name-based call
  * could in the worst case hit the wrong project. The ID is on the Modrinth
  * project page under "..." -&gt; "Copy ID", or in the response of
  * {@code https://api.modrinth.com/v2/project/<slug-or-id>} as field "id".

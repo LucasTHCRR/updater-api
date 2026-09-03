@@ -21,7 +21,7 @@ package de.empireblocks.updaterapi;
  *
  * {@code hash}/{@code hashAlgorithm} are optional (may be {@code null}),
  * because not every platform publishes hashes (Maven does not, by default)
- * and those that do use different algorithms — Modrinth SHA-512, Hangar
+ * and those that do use different algorithms - Modrinth SHA-512, Hangar
  * SHA-256, CurseForge SHA-1. {@link de.empireblocks.updaterapi.internal.Downloader}
  * reads {@code hashAlgorithm} to pick the matching {@link java.security.MessageDigest}.
  * Without a hash, verification falls back to HTTPS plus the expected content length.

@@ -26,14 +26,14 @@ import java.util.logging.Level;
 
 /**
  * Downloads a newer version found through {@link UpdaterAPI} and stages it for
- * the next server start. Provider-independent — it works the same whether the
+ * the next server start. Provider-independent - it works the same whether the
  * version came from Modrinth, Hangar, CurseForge, GitHub, Codeberg or Maven.
  *
  * It never touches the running jar. Bukkit has an update folder for exactly
  * this purpose: a file in {@code plugins/update/} named like the installed
  * plugin jar is moved into place on the next start, before anything is loaded.
  * Swapping a jar while its classes are loaded would at best do nothing and at
- * worst break the plugin mid-flight — "download now, apply on restart" is
+ * worst break the plugin mid-flight - "download now, apply on restart" is
  * therefore the only safe shape for this.
  *
  * The only file ever written here carries the name of this plugin's own jar,
@@ -56,7 +56,7 @@ public final class AutoUpdater {
      * stage() is reachable both from the start-up check and from a manual
      * update command, both asynchronous. Overlapping calls wrote the same
      * .part file from two threads, and the resulting hash mismatch was
-     * reported as "corrupted or tampered with" — an admin reading that thinks
+     * reported as "corrupted or tampered with" - an admin reading that thinks
      * of an attack, when it is just the plugin racing against itself.
      */
     private final AtomicBoolean running = new AtomicBoolean(false);
@@ -67,7 +67,7 @@ public final class AutoUpdater {
     }
 
     /**
-     * Downloads {@code version} into the update folder. Blocking — call
+     * Downloads {@code version} into the update folder. Blocking - call
      * asynchronously.
      *
      * @param version      the version to stage, typically {@code api.checkForUpdates().best()}
@@ -112,17 +112,17 @@ public final class AutoUpdater {
 
             // An empty settings.update-folder in bukkit.yml resolves to the plugins
             // folder itself. Staging under our own file name would then land ON the
-            // running jar instead of next to it — exactly what the update folder is
+            // running jar instead of next to it - exactly what the update folder is
             // there to prevent. Refuse instead.
             if (jarDir != null && updateDir.equals(jarDir)) {
                 return new Result(Status.FAILED, version.versionNumber(),
-                        "the update folder resolves to the plugins folder itself — check "
+                        "the update folder resolves to the plugins folder itself - check "
                         + "settings.update-folder in bukkit.yml; refusing to overwrite the running jar");
             }
 
             Files.createDirectories(updateDir);
 
-            // Must match the installed jar's name — that is how Bukkit pairs the two.
+            // Must match the installed jar's name - that is how Bukkit pairs the two.
             Path staged = updateDir.resolve(ownJar.getName());
 
             if (Files.exists(staged) && version.hasHash()
@@ -135,7 +135,7 @@ public final class AutoUpdater {
 
             // Only the hash-mismatch branch used to clean up. A dropped connection or
             // an oversized file left the partial download sitting in the update folder,
-            // where only the next attempt would have removed it — and if auto-update was
+            // where only the next attempt would have removed it - and if auto-update was
             // switched off in the meantime, it simply stayed. Bukkit ignores it (only an
             // exact name match gets staged), but leaving junk in a folder that installs
             // things at start-up is not something to shrug at.
@@ -165,7 +165,7 @@ public final class AutoUpdater {
                 logger.warning("=====================================");
             }
             case ALREADY_STAGED -> logger.info(pluginDisplayName + " " + result.version()
-                    + " is already waiting in the update folder — restart to apply it.");
+                    + " is already waiting in the update folder - restart to apply it.");
             case FAILED -> logger.log(Level.WARNING, "Auto-update failed: " + result.detail());
             default -> { /* UP_TO_DATE and DISABLED are not worth a line */ }
         }

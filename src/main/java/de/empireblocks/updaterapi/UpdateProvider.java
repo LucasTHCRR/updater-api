@@ -20,10 +20,10 @@ package de.empireblocks.updaterapi;
  * Hangar, CurseForge, GitHub, Codeberg/Gitea, a Maven repository, ...).
  *
  * Implementations block (they perform an HTTP request) and must therefore
- * always be called asynchronously — never on the server main thread.
+ * always be called asynchronously - never on the server main thread.
  *
  * A provider that is not usable (CurseForge without an API key, say) should
- * not express that by throwing, but through {@link #isEnabled()} —
+ * not express that by throwing, but through {@link #isEnabled()} -
  * {@link UpdaterAPI} then skips it silently instead of aborting the whole
  * check.
  */
@@ -35,7 +35,7 @@ public interface UpdateProvider {
     /**
      * Whether this provider is currently usable. A provider missing required
      * configuration (an API key, for instance) reports {@code false} here
-     * rather than throwing when called — that way it can simply stay in the
+     * rather than throwing when called - that way it can simply stay in the
      * provider list and gets skipped automatically.
      */
     default boolean isEnabled() {
@@ -46,7 +46,7 @@ public interface UpdateProvider {
      * Asks the platform for the newest version matching {@code acceptedTypes}
      * and {@code minecraftVersion}.
      *
-     * Blocking — the caller must run it asynchronously.
+     * Blocking - the caller must run it asynchronously.
      *
      * @param minecraftVersion the server's Minecraft version (e.g. "1.21.4"),
      *                         or {@code null} when no filtering on it is

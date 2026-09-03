@@ -32,7 +32,7 @@ import java.util.Set;
  *
  * Hangar usually exposes one "PAPER" platform file per version with a direct
  * download URL and a SHA-256 checksum in {@code fileInfo.sha256Hash}, which is
- * carried over here — making the download just as verifiable as Modrinth's.
+ * carried over here - making the download just as verifiable as Modrinth's.
  * If the field is missing (externally hosted versions, which only have an
  * {@code externalUrl}), the hash stays {@code null} and
  * {@link de.empireblocks.updaterapi.UpdateVersion#hasHash()} reports that correctly.

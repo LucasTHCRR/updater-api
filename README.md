@@ -12,7 +12,7 @@ repositories**.
 
 Every plugin used to rewrite the same update logic: compare versions, download
 the file, verify a hash, stage it safely into Bukkit's update folder. This
-library takes that over — configure providers, call `checkForUpdates()` and
+library takes that over - configure providers, call `checkForUpdates()` and
 `stage()`/`checkAndStage()`, done.
 
 ## Architecture
@@ -31,7 +31,7 @@ UpdaterAPI
 
 AutoUpdater
  └─ downloads an UpdateVersion, verifies its hash (when present) and stages it
-    safely into Bukkit's update folder — never the running jar itself
+    safely into Bukkit's update folder - never the running jar itself
 ```
 
 `UpdateProvider`, `UpdaterAPI` and `AutoUpdater` are plain Java with no Bukkit
@@ -75,7 +75,7 @@ dependencies {
 The jar is ~44 KB and has no runtime dependencies of its own: it uses Gson,
 which Bukkit/Paper already provide on the server classpath, so Gson is declared
 `provided` here. Shade the library into your plugin (relocating it is a good
-idea if other plugins might bundle it too), or copy the sources — the Apache-2.0
+idea if other plugins might bundle it too), or copy the sources - the Apache-2.0
 licence permits both.
 
 ## Usage
@@ -84,7 +84,7 @@ licence permits both.
 String userAgent = "MyAuthor/" + getDescription().getVersion() + " (contact@example.com)";
 
 UpdaterAPI updater = UpdaterAPI.builder(getDescription().getVersion(), userAgent)
-        // the fixed Modrinth project ID (e.g. "AANobbMI"), not the slug/name —
+        // the fixed Modrinth project ID (e.g. "AANobbMI"), not the slug/name -
         // names are neither unique nor stable
         .addProvider(new ModrinthProvider("AANobbMI", userAgent))
         .addProvider(new HangarProvider("Author", "Slug", userAgent))
@@ -124,7 +124,7 @@ Full example: [`examples/ExamplePluginIntegration.java`](examples/ExamplePluginI
 A provider missing required configuration reports `isEnabled() == false`
 instead of throwing. `CurseForgeProvider`, for instance, can always be
 registered; with no API key set it is skipped automatically by
-`UpdaterAPI.checkForUpdates()` — the calling code does not have to check.
+`UpdaterAPI.checkForUpdates()` - the calling code does not have to check.
 
 Writing your own provider means implementing one method:
 
@@ -139,7 +139,7 @@ public final class MyProvider implements UpdateProvider {
 }
 ```
 
-Throwing is fine — `UpdaterAPI` logs it and carries on with the other providers.
+Throwing is fine - `UpdaterAPI` logs it and carries on with the other providers.
 
 ## Security
 
@@ -159,7 +159,7 @@ Throwing is fine — `UpdaterAPI` logs it and carries on with the other provider
 - If `settings.update-folder` in `bukkit.yml` resolves to the plugins folder
   itself, `AutoUpdater` refuses to stage rather than overwrite the running jar.
 - Only ever one file is written, and it carries the name of your own plugin
-  jar — it cannot replace or damage another plugin's file, whatever the source
+  jar - it cannot replace or damage another plugin's file, whatever the source
   serves.
 - `GitHubReleasesProvider` and `CodebergProvider` skip `-sources.jar`,
   `-javadoc.jar` and `-tests.jar` assets, so a release that ships those next to
@@ -185,5 +185,5 @@ the unit tests.
 
 ## Licence
 
-Apache License 2.0 — see [LICENSE](LICENSE) and [NOTICE](NOTICE). Use it, change
+Apache License 2.0 - see [LICENSE](LICENSE) and [NOTICE](NOTICE). Use it, change
 it, ship it in a closed-source plugin; keep the licence and notice with it.

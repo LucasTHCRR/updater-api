@@ -34,7 +34,7 @@ import java.util.Set;
  * out on request. When none is set ({@code apiKey} null or blank),
  * {@link #isEnabled()} reports {@code false} and
  * {@link de.empireblocks.updaterapi.UpdaterAPI} skips this provider
- * automatically — no error, no exception.
+ * automatically - no error, no exception.
  */
 public final class CurseForgeProvider implements UpdateProvider {
 
@@ -110,7 +110,7 @@ public final class CurseForgeProvider implements UpdateProvider {
 
     private static boolean supportsGameVersion(JsonObject f, String serverMc) {
         JsonArray versions = f.getAsJsonArray("gameVersions");
-        if (versions == null) return true; // not stated — do not discard on it
+        if (versions == null) return true; // not stated - do not discard on it
         for (JsonElement g : versions) {
             if (g.getAsString().equalsIgnoreCase(serverMc)) return true;
         }

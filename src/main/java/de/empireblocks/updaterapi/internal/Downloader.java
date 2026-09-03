@@ -28,12 +28,12 @@ import java.util.HexFormat;
 
 /**
  * Downloads an {@link UpdateVersion} to {@code dest} and verifies it on the
- * way — by hash if the version carries one (the algorithm is read from
+ * way - by hash if the version carries one (the algorithm is read from
  * {@link UpdateVersion#hashAlgorithm()}, so Modrinth's SHA-512, Hangar's
  * SHA-256 and CurseForge's SHA-1 all work), otherwise only against the
  * expected file size.
  *
- * Internal — used by {@link de.empireblocks.updaterapi.AutoUpdater}.
+ * Internal - used by {@link de.empireblocks.updaterapi.AutoUpdater}.
  */
 public final class Downloader {
 

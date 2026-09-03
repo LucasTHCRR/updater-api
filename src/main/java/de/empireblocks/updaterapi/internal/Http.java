@@ -26,7 +26,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
 /**
- * Minimal HTTP GET helper for JSON APIs. Internal — providers use it,
+ * Minimal HTTP GET helper for JSON APIs. Internal - providers use it,
  * consumers of the API never see it.
  */
 public final class Http {

@@ -32,12 +32,12 @@ import java.util.regex.Pattern;
  *
  * Codeberg runs on Gitea, whose API shape is almost identical to GitHub's
  * (same response structure for releases and assets), hence this separate but
- * very similar provider — including a configurable base URL, so the same class
+ * very similar provider - including a configurable base URL, so the same class
  * also works against other Gitea instances (self-hosted ones, for example).
  *
  * https://codeberg.org/api/swagger#/repository/repoListReleases
  *
- * Provides no hash — like GitHub releases, Gitea releases have no built-in
+ * Provides no hash - like GitHub releases, Gitea releases have no built-in
  * integrity hash of their own.
  */
 public final class CodebergProvider implements UpdateProvider {
@@ -47,7 +47,7 @@ public final class CodebergProvider implements UpdateProvider {
     /**
      * Release assets that are not the plugin itself. A release commonly ships
      * {@code -sources.jar} and {@code -javadoc.jar} next to the plugin jar, and
-     * the platform does not order assets in any meaningful way — taking the
+     * the platform does not order assets in any meaningful way - taking the
      * first {@code .jar} would happily stage a javadoc archive as the plugin.
      */
     private static final Pattern SIDE_ARTIFACT =
@@ -141,7 +141,7 @@ public final class CodebergProvider implements UpdateProvider {
      * Picks the asset holding the plugin. With an explicit
      * {@code assetNamePattern} only assets matching it qualify; otherwise every
      * {@code .jar} that is not a recognised side artifact does, and the
-     * shortest name wins — a plugin jar is named {@code Plugin-1.2.3.jar} while
+     * shortest name wins - a plugin jar is named {@code Plugin-1.2.3.jar} while
      * anything alongside it carries an extra classifier, so it is never longer.
      */
     private JsonObject pickAsset(JsonArray assets) {
