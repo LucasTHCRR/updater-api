@@ -1,3 +1,19 @@
+/*
+ * Copyright 2026 LucasTHCR
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 package de.empireblocks.updaterapi;
 
 import java.time.Duration;
@@ -20,14 +36,14 @@ import java.util.logging.Level;
  *   <li><b>Where to run.</b> The check blocks on network I/O, so it must not run on a server's
  *       main thread. That is the caller's executor, not this class's business.</li>
  *   <li><b>How often to say it.</b> A notifier that reports the same version every interval
- *       trains admins to ignore it. This fires once per version — and again only when a newer
+ *       trains admins to ignore it. This fires once per version - and again only when a newer
  *       one appears, or after {@link #reset()}.</li>
  * </ul>
  *
  * <h2>Deliberately not tied to a platform</h2>
  * <p>There is no notion of a player, a permission or a chat message here, because this library
  * has no server API in it and that is worth keeping. The consumer is handed the version and
- * decides what to do — log it, message operators on join, post it somewhere. Scheduling is the
+ * decides what to do - log it, message operators on join, post it somewhere. Scheduling is the
  * caller's too: hand it a {@link Executor} and call {@link #tick()} from whatever clock the
  * platform already has, rather than starting a thread nobody asked for.
  */
@@ -60,7 +76,7 @@ public final class UpdateNotifier {
     }
 
     /**
-     * Runs a check if one is due. Cheap to call often — it compares two longs and returns.
+     * Runs a check if one is due. Cheap to call often - it compares two longs and returns.
      *
      * <p>Call it from whatever tick or timer the platform already provides. A check that is
      * still running does not start a second one, so a slow provider cannot pile up requests.
@@ -82,7 +98,7 @@ public final class UpdateNotifier {
         try {
             updater.checkForUpdatesAsync(executor, this::handle);
         } catch (RuntimeException e) {
-            // A rejected execution — a shutting-down executor, say — must not leave the
+            // A rejected execution - a shutting-down executor, say - must not leave the
             // notifier permanently mid-check and silent from then on.
             checking = false;
             updater.logger().log(Level.FINE, "Update check could not be scheduled", e);
@@ -150,7 +166,7 @@ public final class UpdateNotifier {
 
         /**
          * Where the blocking check runs. Defaults to the calling thread, which is only
-         * sensible in a test — give it a real off-thread executor on a server.
+         * sensible in a test - give it a real off-thread executor on a server.
          */
         public Builder executor(Executor executor) {
             this.executor = Objects.requireNonNull(executor, "executor");
@@ -180,7 +196,7 @@ public final class UpdateNotifier {
 
         /**
          * How long to wait before the first check. Zero is allowed and means "on the first
-         * tick" — useful for a manual trigger, less so at startup, where a server has better
+         * tick" - useful for a manual trigger, less so at startup, where a server has better
          * things to do than a network round trip.
          */
         public Builder initialDelay(Duration initialDelay) {

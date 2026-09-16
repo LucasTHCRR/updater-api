@@ -32,6 +32,9 @@ UpdaterAPI
 AutoUpdater
  └─ downloads an UpdateVersion, verifies its hash (when present) and stages it
     safely into Bukkit's update folder - never the running jar itself
+
+UpdateNotifier
+ └─ checks on an interval and reports a newer version once, not every round
 ```
 
 `UpdateProvider`, `UpdaterAPI` and `AutoUpdater` are plain Java with no Bukkit
@@ -56,7 +59,7 @@ Published to Codeberg's Maven registry.
 <dependency>
     <groupId>de.empireblocks</groupId>
     <artifactId>updater-api</artifactId>
-    <version>1.0.1</version>
+    <version>1.1.0</version>
 </dependency>
 ```
 
@@ -68,7 +71,7 @@ repositories {
 }
 
 dependencies {
-    implementation("de.empireblocks:updater-api:1.0.1")
+    implementation("de.empireblocks:updater-api:1.1.0")
 }
 ```
 
@@ -118,6 +121,28 @@ Full example: [`examples/ExamplePluginIntegration.java`](examples/ExamplePluginI
 | `UP_TO_DATE` | the running version is the newest one found |
 | `FAILED` | nothing was staged; `detail()` says why |
 | `DISABLED` | reserved for callers that gate updating behind a config option |
+
+### Notifying instead of updating
+
+Not every server wants its jars replaced. `UpdateNotifier` runs the same check
+on an interval and hands a newer version to a consumer once, rather than every
+round:
+
+```java
+UpdateNotifier notifier = UpdateNotifier.builder(updater)
+        .executor(runnable -> Bukkit.getScheduler().runTaskAsynchronously(this, runnable))
+        .interval(Duration.ofHours(6))
+        .initialDelay(Duration.ofMinutes(2))
+        .onUpdate(version -> getLogger().info(
+                "Version " + version.version() + " is out (" + version.sourceName() + ")"))
+        .build();
+
+Bukkit.getScheduler().runTaskTimer(this, notifier::tick, 20L, 20L * 60);
+```
+
+It starts no thread itself: `tick()` only checks whether a check is due, so it
+is cheap to call from a timer the server already runs. The same version is
+announced once and not again until a newer one appears or `reset()` is called.
 
 ## Adding providers without special-case code
 
@@ -180,7 +205,7 @@ Throwing is fine - `UpdaterAPI` logs it and carries on with the other providers.
 mvn clean verify
 ```
 
-Produces `target/updater-api-1.0.1.jar` plus sources and javadoc jars, and runs
+Produces `target/updater-api-1.1.0.jar` plus sources and javadoc jars, and runs
 the unit tests.
 
 ## Licence
