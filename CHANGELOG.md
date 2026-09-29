@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.4.0
+
+Everything needed to replace a hand-written Modrinth auto-updater.
+
+- `ModrinthProvider` gained a builder. The two old constructors still work.
+- **Versions without a file hash are now skipped** (`requireHash`, on by default).
+  The staged file replaces the plugin itself on the next restart; without a hash a
+  truncated download cannot be told from a complete one. Previously such a version
+  was accepted and downloaded unverified.
+- **The accepted loaders are configurable** (`loaders`, default `SERVER_LOADERS`).
+  They were hard-wired to the Bukkit family, so a plugin published against
+  BungeeCord or Velocity never found its own releases. `PROXY_LOADERS` covers that
+  case.
+- Selection is testable without a network: `pickBest` is separated from the request
+  and covered by seven tests. It decides what lands in a plugins folder and had no
+  tests at all.
+
 ## 1.3.0
 
 - Fixed: `Versions.compare()` read the numbers alone, so a release and the

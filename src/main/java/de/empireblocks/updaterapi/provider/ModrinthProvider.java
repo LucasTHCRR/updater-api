@@ -40,21 +40,73 @@ import java.util.Set;
  */
 public final class ModrinthProvider implements UpdateProvider {
 
-    private static final List<String> ACCEPTED_LOADERS =
-            List.of("paper", "bukkit", "spigot", "folia", "purpur");
+    /** Server platforms, the default. A proxy plugin has to say so, see {@link Builder#loaders}. */
+    public static final Set<String> SERVER_LOADERS =
+            Set.of("paper", "bukkit", "spigot", "folia", "purpur");
+
+    /** For plugins published against BungeeCord or Velocity. */
+    public static final Set<String> PROXY_LOADERS = Set.of("bungeecord", "velocity", "waterfall");
 
     private final String projectId;
     private final String userAgent;
     private final boolean requireMatchingGameVersion;
+    private final boolean requireHash;
+    private final Set<String> acceptedLoaders;
 
     public ModrinthProvider(String projectId, String userAgent) {
         this(projectId, userAgent, true);
     }
 
     public ModrinthProvider(String projectId, String userAgent, boolean requireMatchingGameVersion) {
-        this.projectId = projectId;
-        this.userAgent = userAgent;
-        this.requireMatchingGameVersion = requireMatchingGameVersion;
+        this(builder(projectId).userAgent(userAgent).requireMatchingGameVersion(requireMatchingGameVersion));
+    }
+
+    private ModrinthProvider(Builder b) {
+        this.projectId = b.projectId;
+        this.userAgent = b.userAgent;
+        this.requireMatchingGameVersion = b.requireMatchingGameVersion;
+        this.requireHash = b.requireHash;
+        this.acceptedLoaders = Set.copyOf(b.loaders);
+    }
+
+    public static Builder builder(String projectId) {
+        return new Builder(projectId);
+    }
+
+    public static final class Builder {
+        private final String projectId;
+        private String userAgent = "updater-api";
+        private boolean requireMatchingGameVersion = true;
+        private boolean requireHash = true;
+        private Set<String> loaders = SERVER_LOADERS;
+
+        private Builder(String projectId) { this.projectId = projectId; }
+
+        public Builder userAgent(String userAgent) { this.userAgent = userAgent; return this; }
+
+        /**
+         * Skip versions that do not list the running Minecraft version. On by default.
+         *
+         * Matching is by exact string, deliberately: guessing that "1.21.x" covers 1.21.4
+         * would offer downloads nobody tested. The cost is that a release which forgets a
+         * game version is invisible to every server on it, without a word in any log.
+         */
+        public Builder requireMatchingGameVersion(boolean v) { this.requireMatchingGameVersion = v; return this; }
+
+        /**
+         * Skip versions whose file carries no hash. On by default.
+         *
+         * This file is about to be staged as the plugin's own replacement. Without a hash
+         * there is no way to tell a complete download from a truncated one, and the next
+         * restart installs whatever arrived. Turn it off only for a source that never
+         * publishes hashes and that you trust for other reasons.
+         */
+        public Builder requireHash(boolean v) { this.requireHash = v; return this; }
+
+        /** Which loaders count as "for this plugin" - {@link #SERVER_LOADERS} by default. */
+        public Builder loaders(Set<String> loaders) { this.loaders = Set.copyOf(loaders); return this; }
+
+        public ModrinthProvider build() { return new ModrinthProvider(this); }
     }
 
     @Override
@@ -67,7 +119,17 @@ public final class ModrinthProvider implements UpdateProvider {
         JsonArray versions = Http.getJson(
                 "https://api.modrinth.com/v2/project/" + projectId + "/version",
                 userAgent, null).getAsJsonArray();
+        return pickBest(versions, minecraftVersion, acceptedTypes);
+    }
 
+    /**
+     * Picks the highest version this server could actually install.
+     *
+     * Separated from the request so the decision can be tested without a network. It is the
+     * part that decides what lands in a plugins folder, and every filter in it is there
+     * because the alternative is a download that does not fit.
+     */
+    UpdateVersion pickBest(JsonArray versions, String minecraftVersion, Set<String> acceptedTypes) {
         UpdateVersion best = null;
 
         for (JsonElement el : versions) {
@@ -87,6 +149,7 @@ public final class ModrinthProvider implements UpdateProvider {
 
             JsonObject hashes = file.getAsJsonObject("hashes");
             String sha512 = hashes == null ? null : Http.optString(hashes, "sha512", null);
+            if (requireHash && (sha512 == null || sha512.isEmpty())) continue;
 
             String versionNumber = Http.optString(v, "version_number", null);
             String downloadUrl = Http.optString(file, "url", null);
@@ -114,11 +177,11 @@ public final class ModrinthProvider implements UpdateProvider {
         return files.get(0).getAsJsonObject();
     }
 
-    private static boolean hasAcceptedLoader(JsonObject v) {
+    private boolean hasAcceptedLoader(JsonObject v) {
         JsonArray loaders = v.getAsJsonArray("loaders");
         if (loaders == null) return false;
         for (JsonElement l : loaders) {
-            if (ACCEPTED_LOADERS.contains(l.getAsString().toLowerCase(Locale.ROOT))) return true;
+            if (acceptedLoaders.contains(l.getAsString().toLowerCase(Locale.ROOT))) return true;
         }
         return false;
     }
