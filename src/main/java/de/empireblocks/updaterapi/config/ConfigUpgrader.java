@@ -125,9 +125,15 @@ public final class ConfigUpgrader {
             String existing = Files.readString(userConfig, StandardCharsets.UTF_8);
             Map<String, String> shippedBlocks = topLevelBlocks(shippedYaml);
 
+            // "version" is not a block to add: it is already raised below by setVersion(),
+            // regardless of whether the shipped file declares it. Treating it as a candidate
+            // too meant a file that predated the marker got it twice - once from setVersion()
+            // and once appended as its own "missing" block, with whatever comment happened to
+            // sit above it in the shipped file (often a file header) coming along as if it
+            // explained the version marker.
             List<String> missing = new ArrayList<>();
             for (String key : shippedBlocks.keySet()) {
-                if (skip.contains(key)) continue;
+                if (key.equals("version") || skip.contains(key)) continue;
                 if (!declaresKey(existing, key)) missing.add(key);
             }
 

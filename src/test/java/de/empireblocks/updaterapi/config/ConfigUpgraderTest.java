@@ -313,4 +313,62 @@ class ConfigUpgraderTest {
     private static void assertArrayEquals(byte[] a, byte[] b, String message) {
         org.junit.jupiter.api.Assertions.assertArrayEquals(a, b, message);
     }
+
+    // -------------------------------------------------------------------------
+    // "version" is a top-level key like any other now, since candidates come
+    // from the shipped file's own keys instead of a hand-picked list.
+    // -------------------------------------------------------------------------
+
+    /** A file from before the version marker existed: every other block is current. */
+    private static final String NO_VERSION_USER_CONFIG = """
+            # I turned this off on purpose, do not touch it.
+            enabled: false
+
+            update-notify: false
+
+            idle-pregeneration:
+              enabled: false
+              radius: 250
+
+            predictive-preloading:
+              enabled: false
+              lookahead-chunks: 4
+            """;
+
+    @Test
+    @DisplayName("a file with no version marker does not end up with two")
+    void missingVersionIsNotDuplicated(@TempDir Path dir) throws Exception {
+        Path file = write(dir, NO_VERSION_USER_CONFIG);
+
+        ConfigUpgrader.upgrade(file, SHIPPED, 2);
+        String after = Files.readString(file, StandardCharsets.UTF_8);
+
+        long versionLines = after.lines().filter(l -> l.startsWith("version:")).count();
+        assertEquals(1, versionLines, "a duplicate top-level key is invalid YAML: " + after);
+    }
+
+    @Test
+    @DisplayName("the shipped header comment does not get filed as an explanation for a re-added version")
+    void headerAboveTheFirstKeyIsNotAppendedAsIfItExplainedVersion(@TempDir Path dir) throws Exception {
+        // SHIPPED's very first key is "version", so topLevelBlocks() cannot tell a header
+        // banner above it from a comment that explains it - both simply sit right above
+        // the first match.
+        String shippedWithHeader = """
+                # ===================================
+                #   MyPlugin config - do not remove
+                # ===================================
+                version: 2
+
+                enabled: true
+                """;
+        Path file = write(dir, "enabled: true\n");
+
+        ConfigUpgrader.upgrade(file, shippedWithHeader, 2);
+        String after = Files.readString(file, StandardCharsets.UTF_8);
+
+        assertEquals(1, after.lines().filter(l -> l.startsWith("version:")).count(),
+                "duplicate version marker: " + after);
+        assertFalse(after.contains("do not remove\n# ==="),
+                "the file banner ended up inside the \"ADDED BY AN UPDATE\" section: " + after);
+    }
 }

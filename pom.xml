@@ -6,7 +6,7 @@
 
     <groupId>de.empireblocks</groupId>
     <artifactId>updater-api</artifactId>
-    <version>1.4.0</version>
+    <version>1.4.1</version>
     <packaging>jar</packaging>
 
     <name>updater-api</name>

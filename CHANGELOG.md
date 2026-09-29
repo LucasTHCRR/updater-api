@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.4.1
+
+- Fixed: `ConfigUpgrader` could write a `config.yml` with two `version:` keys. Since
+  1.2.0 the candidates for "missing top-level block" came from every key the shipped
+  file has, and `version` was never excluded - so a file that predated the marker got
+  it both from `setVersion()` and appended again as its own "missing" block, with
+  whatever comment sat above it in the shipped file (often a file header) coming
+  along as if it explained the re-added marker. `version` is now managed only by
+  `setVersion()`, as it always should have been.
+
 ## 1.4.0
 
 Everything needed to replace a hand-written Modrinth auto-updater.
