@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.2.0
+
+- New `ConfigUpgrader`: brings a user's `config.yml` up to what the current build
+  ships, keeping their settings and the comments around them. It appends
+  top-level sections the file lacks, splices options added inside sections it
+  already has at that file's own indentation, raises the version marker and takes
+  a `.bak` first. Text-based on purpose: a parse-and-rewrite hands back a valid
+  file with every explanation stripped out.
+- The candidates come from the shipped file itself rather than a list maintained
+  beside it. A hand-kept list is one somebody forgets, and the failure is silent
+  in the worst way: the section never reaches existing installs while the version
+  marker is raised regardless, so the upgrade has nothing left to say about it and
+  the option runs on its code default, unfindable in the file. Keys a release
+  deliberately dropped can be excluded with the `skip` overload.
+- Pulls in no server API, so it works outside Bukkit like the rest of the library.
+
 ## 1.1.0
 
 - New `UpdateNotifier`: wraps `UpdaterAPI` into a standing check that runs on an

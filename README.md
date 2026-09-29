@@ -144,6 +144,53 @@ It starts no thread itself: `tick()` only checks whether a check is due, so it
 is cheap to call from a timer the server already runs. The same version is
 announced once and not again until a newer one appears or `reset()` is called.
 
+## Upgrading config files
+
+Shipping a new option is only half the job: every existing install still has the old
+`config.yml`, and an option that is not in the file runs on its code default where nobody
+can find it. `ConfigUpgrader` closes that gap.
+
+```java
+Path file = new File(getDataFolder(), "config.yml").toPath();
+saveDefaultConfig();
+
+ConfigUpgrader.Result result =
+        ConfigUpgrader.upgrade(file, getResource("config.yml"), 3);
+
+if (!result.added().isEmpty()) getLogger().info("config.yml: added " + result.added());
+if (result.failure() != null)  getLogger().warning("config.yml not upgraded: " + result.failure());
+
+reloadConfig();
+```
+
+The third argument is the version your build ships. The upgrader raises the `version:`
+marker in the user's file to it and uses the comparison to decide whether there is
+anything to do at all.
+
+What it does:
+
+- appends top-level sections the file does not have, with the comments that explain them
+- splices options added inside a section the file already has, at that file's indentation
+- takes a `config.yml.bak` before writing anything
+- reports what it added, so you can log it
+
+It works on the file as text rather than through a YAML parser. Parsing and rewriting
+hands back a valid file with every comment gone, and an admin who opens it afterwards
+finds their own notes missing.
+
+The sections it considers come from your shipped file, not from a list you maintain
+alongside it. That matters more than it sounds: a list somebody forgets to update fails
+silently and in the worst direction, because the section never reaches existing installs
+while the version marker is raised anyway, and from then on the upgrade sees nothing left
+to do. If a release deliberately drops a key, exclude it instead:
+
+```java
+ConfigUpgrader.upgrade(file, getResource("config.yml"), 3, Set.of("retired-option"));
+```
+
+An upgrade that cannot be completed never stops the plugin. The reason lands in
+`result.failure()` and the server keeps running on the config it already had.
+
 ## Adding providers without special-case code
 
 A provider missing required configuration reports `isEnabled() == false`
