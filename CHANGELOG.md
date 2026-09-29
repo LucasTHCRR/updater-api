@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.3.0
+
+- Fixed: `Versions.compare()` read the numbers alone, so a release and the
+  pre-release carrying the same numbers compared equal. Anyone running
+  `2.11.0-ALPHA` was never told `2.11.0-RELEASE` existed, and a project could not
+  publish a stable under the number its own pre-release already used. Ties now
+  break the way semantic versioning breaks them: alpha, beta, rc, release.
+  Anything unrecognised counts as a release, which can only withhold an update,
+  never invent one. Build metadata (`+build7`) carries no precedence.
+- New `Versions.channelRank(String)`, public because the rule is worth reusing
+  and worth asserting on.
+
 ## 1.2.0
 
 - New `ConfigUpgrader`: brings a user's `config.yml` up to what the current build
