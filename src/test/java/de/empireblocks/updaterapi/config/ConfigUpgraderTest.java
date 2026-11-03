@@ -371,4 +371,78 @@ class ConfigUpgraderTest {
         assertFalse(after.contains("do not remove\n# ==="),
                 "the file banner ended up inside the \"ADDED BY AN UPDATE\" section: " + after);
     }
+
+    private static final String NESTED_USER = """
+            version: 1
+            settings:
+              remember-state: true
+              darkness-trigger:
+                enabled: true
+                # my own value
+                light-level: 7
+              world-blacklist:
+                - "lobby"
+            """;
+
+    private static final String NESTED_SHIPPED = """
+            version: 2
+            settings:
+              remember-state: true
+              darkness-trigger:
+                enabled: false
+                light-level: 4
+                # Stay on until this many levels above light-level.
+                hysteresis: 2
+                deeper:
+                  more:
+                    flag: true
+              world-blacklist:
+                - "example_world"
+            """;
+
+    @Test
+    @DisplayName("an option added two levels below a top-level key is merged in")
+    void deeplyNestedOptionIsAdded(@TempDir Path dir) throws Exception {
+        Path user = write(dir, NESTED_USER);
+
+        ConfigUpgrader.Result result = ConfigUpgrader.upgrade(user, NESTED_SHIPPED, 2);
+        String out = Files.readString(user, StandardCharsets.UTF_8);
+
+        assertTrue(result.added().contains("settings.darkness-trigger.hysteresis"), result.added().toString());
+        assertTrue(result.added().contains("settings.darkness-trigger.deeper"), result.added().toString());
+        assertTrue(out.contains("    hysteresis: 2"), "indented as a sibling of light-level: " + out);
+        assertTrue(out.contains("# Stay on until this many levels above light-level."), out);
+        assertTrue(out.contains("        flag: true"), "a whole new subtree keeps its own nesting: " + out);
+        assertTrue(out.contains("light-level: 7") && out.contains("# my own value"),
+                "what the admin set survives: " + out);
+        assertTrue(out.contains("enabled: true"), "their value wins over the shipped one: " + out);
+        assertTrue(out.contains("- \"lobby\"") && !out.contains("example_world"),
+                "a list is theirs and is left alone: " + out);
+        assertEquals(1, out.lines().filter(l -> l.strip().startsWith("darkness-trigger:")).count(), out);
+    }
+
+    @Test
+    @DisplayName("a second run over a nested merge changes nothing")
+    void nestedMergeIsIdempotent(@TempDir Path dir) throws Exception {
+        Path user = write(dir, NESTED_USER);
+        ConfigUpgrader.upgrade(user, NESTED_SHIPPED, 2);
+        String first = Files.readString(user, StandardCharsets.UTF_8);
+
+        ConfigUpgrader.Result again = ConfigUpgrader.upgrade(user, NESTED_SHIPPED, 2);
+
+        assertEquals(first, Files.readString(user, StandardCharsets.UTF_8));
+        assertTrue(again.added().isEmpty(), again.added().toString());
+    }
+
+    @Test
+    @DisplayName("a nested merge keeps CRLF line endings")
+    void nestedMergeKeepsCrlf(@TempDir Path dir) throws Exception {
+        Path user = write(dir, NESTED_USER.replace("\n", "\r\n"));
+
+        ConfigUpgrader.upgrade(user, NESTED_SHIPPED, 2);
+        String out = Files.readString(user, StandardCharsets.UTF_8);
+
+        assertTrue(out.contains("hysteresis: 2"), out);
+        assertTrue(out.replace("\r\n", "").indexOf('\n') < 0, "no bare LF may appear: " + out);
+    }
 }

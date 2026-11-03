@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.5.0
+
+- `ConfigUpgrader` now merges options at any depth. Until now only the direct children of a
+  top-level key were looked at, so a new option such as `settings.darkness-trigger.hysteresis`
+  never reached a config that already had `settings.darkness-trigger`. Missing options are
+  spliced into the block they belong to at the file's own indentation, with their shipped
+  comments, and are reported by their full path. Values and comments the admin wrote are left
+  alone, and lists are never merged. Line endings (LF or CRLF) are kept.
+
 ## 1.4.1
 
 - Fixed: `ConfigUpgrader` could write a `config.yml` with two `version:` keys. Since

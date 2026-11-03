@@ -208,7 +208,11 @@ public final class ConfigUpgrader {
         return blocks;
     }
 
-    /** Adds options the shipped file has inside a block the user's file already declares. */
+    /**
+     * Adds options the shipped file has inside a block the user's file already declares, at any
+     * depth. A new option three levels down arrives the same way as one directly under the
+     * top-level key.
+     */
     static String mergeMissingChildren(String userYaml, String shippedYaml, List<String> addedKeys) {
         Map<String, String> shippedBlocks = topLevelBlocks(shippedYaml);
         // A file saved on Windows keeps a \r at the end of every line, and Java counts
@@ -217,64 +221,123 @@ public final class ConfigUpgrader {
         // which is the one outcome indistinguishable from "there was nothing to add".
         // The endings are stripped for matching and put back when the file is rebuilt.
         boolean crlf = userYaml.contains("\r\n");
-        String[] lines = userYaml.split("\n", -1);
-        for (int i = 0; i < lines.length; i++) {
-            if (lines[i].endsWith("\r")) lines[i] = lines[i].substring(0, lines[i].length() - 1);
+        String[] raw = userYaml.split("\n", -1);
+        List<String> lines = new ArrayList<>(raw.length);
+        for (String line : raw) {
+            lines.add(line.endsWith("\r") ? line.substring(0, line.length() - 1) : line);
         }
 
-        // Splices are collected first and applied back to front, so that an insertion never
-        // shifts the line numbers of one still to be made.
-        List<int[]> at = new ArrayList<>();
-        List<List<String>> insert = new ArrayList<>();
-
-        for (Map.Entry<String, int[]> block : topLevelRanges(lines).entrySet()) {
-            String shipped = shippedBlocks.get(block.getKey());
+        // Blocks are handled back to front, so that an insertion never shifts the line numbers
+        // of a block still to be handled.
+        List<Map.Entry<String, int[]>> ranges = new ArrayList<>(topLevelRanges(lines.toArray(new String[0])).entrySet());
+        boolean changed = false;
+        for (int i = ranges.size() - 1; i >= 0; i--) {
+            String shipped = shippedBlocks.get(ranges.get(i).getKey());
             if (shipped == null) continue;
-
-            int start = block.getValue()[0], stop = block.getValue()[1];
-            // A block written inline ("foo: {}" or "foo: bar") owns no child lines, and
-            // hanging children off it would contradict the value already there.
-            // a trailing comment is not a value. "proactive-mode-settings:  # my note"
-            // was read as an inline mapping and the whole block skipped, so a hand-annotated
-            // config - exactly the kind someone has tuned and wants topped up - got nothing.
-            String afterColon = lines[start].replaceFirst("^[^:]*:", "").trim();
-            if (!afterColon.isEmpty() && !afterColon.startsWith("#")) continue;
-
-            Map<String, String> want = childBlocks(shipped);
-            if (want.isEmpty()) continue;
-            Map<String, String> have = childBlocks(String.join("\n",
-                    java.util.Arrays.copyOfRange(lines, start, stop)));
-
-            // Match the file's own indentation: siblings of one mapping must all sit at the
-            // same column, so shipped text indented differently would not merely look odd,
-            // it would not parse.
-            int targetIndent = have.isEmpty() ? indentOf(want.values().iterator().next())
-                                              : indentOf(have.values().iterator().next());
-
-            List<String> add = new ArrayList<>();
-            for (Map.Entry<String, String> child : want.entrySet()) {
-                if (have.containsKey(child.getKey())) continue;
-                addedKeys.add(block.getKey() + "." + child.getKey());
-                add.add(reindent(child.getValue(), targetIndent));
-            }
-            if (add.isEmpty()) continue;
-
-            at.add(new int[]{stop});
-            insert.add(add);
+            int[] range = ranges.get(i).getValue();
+            changed |= mergeInto(lines, range[0], range[1], shipped, ranges.get(i).getKey(), addedKeys);
         }
 
-        if (at.isEmpty()) return userYaml;
+        if (!changed) return userYaml;
+        return String.join(crlf ? "\r\n" : "\n", lines);
+    }
 
-        List<String> out = new ArrayList<>(java.util.Arrays.asList(lines));
-        for (int i = at.size() - 1; i >= 0; i--) {
+    /**
+     * Merges one mapping: its key line sits at {@code start}, its content ends before
+     * {@code stop}. Missing children are inserted first, at the end of the block, and children
+     * that exist on both sides are descended into afterwards, last to first, because they all
+     * lie before the insertion point and so keep their line numbers.
+     */
+    private static boolean mergeInto(List<String> lines, int start, int stop, String shippedText,
+                                     String path, List<String> addedKeys) {
+        // A block written inline ("foo: {}" or "foo: bar") owns no child lines, and
+        // hanging children off it would contradict the value already there.
+        // a trailing comment is not a value. "proactive-mode-settings:  # my note"
+        // was read as an inline mapping and the whole block skipped, so a hand-annotated
+        // config - exactly the kind someone has tuned and wants topped up - got nothing.
+        String afterColon = lines.get(start).replaceFirst("^[^:]*:", "").trim();
+        if (!afterColon.isEmpty() && !afterColon.startsWith("#")) return false;
+
+        Map<String, String> want = childBlocks(withoutHeader(shippedText));
+        if (want.isEmpty()) return false;
+        String userText = String.join("\n", lines.subList(start + 1, stop));
+        Map<String, String> have = childBlocks(userText);
+        Map<String, int[]> haveRanges = childRanges(lines, start + 1, stop);
+
+        boolean changed = false;
+
+        // Match the file's own indentation: siblings of one mapping must all sit at the
+        // same column, so shipped text indented differently would not merely look odd,
+        // it would not parse.
+        int targetIndent = have.isEmpty() ? indentOf(want.values().iterator().next())
+                                          : indentOf(have.values().iterator().next());
+        List<String> add = new ArrayList<>();
+        for (Map.Entry<String, String> child : want.entrySet()) {
+            if (have.containsKey(child.getKey())) continue;
+            addedKeys.add(path + "." + child.getKey());
+            add.add(reindent(child.getValue(), targetIndent));
+        }
+        if (!add.isEmpty()) {
             List<String> block = new ArrayList<>();
-            for (String text : insert.get(i)) {
+            for (String text : add) {
                 block.add("");
                 block.addAll(java.util.Arrays.asList(text.split("\n", -1)));
             }
-            out.addAll(at.get(i)[0], block);
+            lines.addAll(stop, block);
+            changed = true;
         }
-        return String.join(crlf ? "\r\n" : "\n", out);
+
+        List<Map.Entry<String, int[]>> existing = new ArrayList<>(haveRanges.entrySet());
+        for (int i = existing.size() - 1; i >= 0; i--) {
+            String shippedChild = want.get(existing.get(i).getKey());
+            if (shippedChild == null) continue;
+            int[] range = existing.get(i).getValue();
+            changed |= mergeInto(lines, range[0], range[1], shippedChild,
+                    path + "." + existing.get(i).getKey(), addedKeys);
+        }
+        return changed;
+    }
+
+    /** The text of a block without its own key line and the comments above it. */
+    private static String withoutHeader(String blockText) {
+        String[] all = blockText.split("\n", -1);
+        Pattern key = Pattern.compile("^\\s*[A-Za-z0-9_-]+:.*$");
+        for (int i = 0; i < all.length; i++) {
+            if (key.matcher(all[i]).matches()) {
+                return String.join("\n", java.util.Arrays.copyOfRange(all, i + 1, all.length));
+            }
+        }
+        return "";
+    }
+
+    /** The direct children of the lines between from and to, as {keyLine, lineAfterItsContent}. */
+    private static Map<String, int[]> childRanges(List<String> lines, int from, int to) {
+        Map<String, int[]> ranges = new LinkedHashMap<>();
+        Pattern child = Pattern.compile("^(\\s+)([A-Za-z0-9_-]+):.*$");
+
+        int depth = Integer.MAX_VALUE;
+        for (int i = from; i < to; i++) {
+            Matcher m = child.matcher(lines.get(i));
+            if (m.matches()) depth = Math.min(depth, m.group(1).length());
+        }
+        if (depth == Integer.MAX_VALUE) return ranges;
+
+        int i = from;
+        while (i < to) {
+            Matcher m = child.matcher(lines.get(i));
+            if (!m.matches() || m.group(1).length() != depth) { i++; continue; }
+            int end = i + 1;
+            while (end < to) {
+                Matcher next = child.matcher(lines.get(end));
+                if (next.matches() && next.group(1).length() == depth) break;
+                end++;
+            }
+            int stop = end;
+            while (stop > i + 1 && (lines.get(stop - 1).isBlank() || lines.get(stop - 1).strip().startsWith("#"))) stop--;
+            ranges.put(m.group(2), new int[]{i, stop});
+            i = end;
+        }
+        return ranges;
     }
 
     /** Every top-level key in the document, mapped to {firstLine, lineAfterItsContent}. */
