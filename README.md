@@ -191,6 +191,38 @@ ConfigUpgrader.upgrade(file, getResource("config.yml"), 3, Set.of("retired-optio
 An upgrade that cannot be completed never stops the plugin. The reason lands in
 `result.failure()` and the server keeps running on the config it already had.
 
+### Files that hold content, not just settings
+
+`ConfigUpgrader` treats everything missing from the user's file as new. That is right for
+settings, but wrong for files where admins delete entries on purpose: a jobs plugin whose
+admin removed a default job would get it back on every start.
+
+`VersionedUpgrader` only adds what a release really brought. Ship the default file of every
+earlier version next to the current one, and it compares them step by step:
+
+```java
+Map<Integer, String> shipped = Map.of(
+        1, resourceAsString("config-history/config-v1.yml"),
+        2, resourceAsString("config.yml"));
+
+VersionedUpgrader.Result result = VersionedUpgrader.upgrade(file, shipped);
+if (!result.added().isEmpty()) getLogger().info("config.yml: added " + result.added());
+```
+
+- an entry that is in version 2 but not in version 1 is added, at any depth, after the
+  sibling it follows in the shipped file
+- it is only added when its parent still exists, so nothing grows back under a section the
+  admin removed
+- entries that exist in both versions are never touched, even when the admin deleted them
+- every step runs once: the file's `version:` marker is raised afterwards, and a file without
+  a marker counts as the oldest version in the map
+- a file that jumps several versions goes through each step in order
+
+Pass `true` as a third argument to also refresh values the admin never changed: when a
+release rewrites a default (a reworded message, say) and the user's file still holds the old
+default, the new one replaces it. Values the admin edited stay as they are. This is meant for
+message files.
+
 ## Adding providers without special-case code
 
 A provider missing required configuration reports `isEnabled() == false`

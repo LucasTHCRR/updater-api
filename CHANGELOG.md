@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.6.0
+
+- New `VersionedUpgrader` for files that hold content rather than settings, such as jobs,
+  kits or messages. It compares the default file of every shipped version with the next one
+  and only adds what a release really brought, at any depth and only where the parent still
+  exists. Entries an admin deleted stay deleted. Each step runs once per file, guarded by the
+  `version:` marker, and a file that skipped versions goes through every step in order.
+- Optionally refreshes values the admin never changed, so a reworded default message reaches
+  existing installs while edited ones are kept.
+
 ## 1.5.0
 
 - `ConfigUpgrader` now merges options at any depth. Until now only the direct children of a
