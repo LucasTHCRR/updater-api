@@ -45,34 +45,23 @@ core is testable outside a server too.
 
 ## Getting it
 
-Published to Codeberg's Maven registry.
+Published to Maven Central as `dev.paperstream:updater-api`, no extra repository needed. Versions up to 1.8.0 live on Codeberg's registry (`https://codeberg.org/api/packages/LucasTHCR/maven`) and on GitHub Packages as `de.empireblocks:updater-api`, the code and its packages (`de.empireblocks.updaterapi`) are the same.
 
 **Maven**
 
 ```xml
-<repositories>
-    <repository>
-        <id>codeberg</id>
-        <url>https://codeberg.org/api/packages/LucasTHCR/maven</url>
-    </repository>
-</repositories>
-
 <dependency>
-    <groupId>de.empireblocks</groupId>
+    <groupId>dev.paperstream</groupId>
     <artifactId>updater-api</artifactId>
-    <version>1.8.0</version>
+    <version>1.9.0</version>
 </dependency>
 ```
 
 **Gradle (Kotlin DSL)**
 
 ```kotlin
-repositories {
-    maven("https://codeberg.org/api/packages/LucasTHCR/maven")
-}
-
 dependencies {
-    implementation("de.empireblocks:updater-api:1.8.0")
+    implementation("dev.paperstream:updater-api:1.9.0")
 }
 ```
 
@@ -259,7 +248,7 @@ package and relocate it:
 ```xml
 <filters>
     <filter>
-        <artifact>de.empireblocks:updater-api</artifact>
+        <artifact>dev.paperstream:updater-api</artifact>
         <includes><include>de/empireblocks/updaterapi/config/**</include></includes>
     </filter>
 </filters>
@@ -326,7 +315,7 @@ Throwing is fine - `UpdaterAPI` logs it and carries on with the other providers.
 mvn clean verify
 ```
 
-Produces `target/updater-api-1.8.0.jar` plus sources and javadoc jars, and runs
+Produces `target/updater-api-1.9.0.jar` plus sources and javadoc jars, and runs
 the unit tests.
 
 ## Licence

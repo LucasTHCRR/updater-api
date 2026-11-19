@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.9.0
+
+- Published to Maven Central. The coordinates are now `dev.paperstream:updater-api`
+  (before: `de.empireblocks:updater-api`). Nothing in the code changed, the packages are still
+  `de.empireblocks.updaterapi`. Earlier versions stay where they are.
+- `mvn -Pcentral deploy` signs the artifacts and uploads them to the Central Portal.
+
 ## 1.8.0
 
 - `SpigotProvider(resourceId, userAgent)` tells the user that a newer version of a SpigotMC
