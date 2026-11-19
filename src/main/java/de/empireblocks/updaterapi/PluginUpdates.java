@@ -18,6 +18,7 @@ package de.empireblocks.updaterapi;
 import de.empireblocks.updaterapi.provider.CodebergProvider;
 import de.empireblocks.updaterapi.provider.HangarProvider;
 import de.empireblocks.updaterapi.provider.ModrinthProvider;
+import de.empireblocks.updaterapi.provider.SpigotProvider;
 
 import java.io.File;
 import java.util.Locale;
@@ -57,6 +58,7 @@ public final class PluginUpdates {
         private String modrinthId;
         private String[] hangar;
         private String[] codeberg;
+        private String spigotId;
 
         private Options(String pluginName, String author, String version, File ownJar, File updateFolder, Logger logger) {
             this.pluginName = pluginName;
@@ -65,6 +67,12 @@ public final class PluginUpdates {
             this.ownJar = ownJar;
             this.updateFolder = updateFolder;
             this.logger = logger;
+        }
+
+        /** SpigotMC resource ID. Only the version is read, a file is never downloaded from there. */
+        public Options spigot(String resourceId) {
+            this.spigotId = resourceId;
+            return this;
         }
 
         /** A website for the user agent, never a private mail address. */
@@ -112,6 +120,7 @@ public final class PluginUpdates {
                 .logger(options.logger);
         if (options.modrinthId != null) builder.addProvider(new ModrinthProvider(options.modrinthId, agent));
         if (options.hangar != null) builder.addProvider(new HangarProvider(options.hangar[0], options.hangar[1], agent));
+        if (options.spigotId != null) builder.addProvider(new SpigotProvider(options.spigotId, agent));
         if (options.codeberg != null) builder.addProvider(new CodebergProvider(options.codeberg[0], options.codeberg[1], agent));
 
         AutoUpdater updater = new AutoUpdater(builder.build(), agent);

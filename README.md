@@ -24,7 +24,8 @@ UpdateProvider (interface)
  ├─ CurseForgeProvider        SHA-1 verified; isEnabled() == false without an API key
  ├─ GitHubReleasesProvider    size-checked only
  ├─ CodebergProvider          size-checked only (Gitea API, works for self-hosted instances too)
- └─ MavenProvider             size-checked only (reads maven-metadata.xml)
+ ├─ MavenProvider             size-checked only (reads maven-metadata.xml)
+ └─ SpigotProvider            notification only, no file (SpigotMC allows no automatic downloads)
 
 UpdaterAPI
  └─ queries every registered, enabled provider and picks the highest version
@@ -59,7 +60,7 @@ Published to Codeberg's Maven registry.
 <dependency>
     <groupId>de.empireblocks</groupId>
     <artifactId>updater-api</artifactId>
-    <version>1.7.0</version>
+    <version>1.8.0</version>
 </dependency>
 ```
 
@@ -71,7 +72,7 @@ repositories {
 }
 
 dependencies {
-    implementation("de.empireblocks:updater-api:1.7.0")
+    implementation("de.empireblocks:updater-api:1.8.0")
 }
 ```
 
@@ -325,7 +326,7 @@ Throwing is fine - `UpdaterAPI` logs it and carries on with the other providers.
 mvn clean verify
 ```
 
-Produces `target/updater-api-1.7.0.jar` plus sources and javadoc jars, and runs
+Produces `target/updater-api-1.8.0.jar` plus sources and javadoc jars, and runs
 the unit tests.
 
 ## Licence

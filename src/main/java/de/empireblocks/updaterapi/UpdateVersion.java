@@ -48,6 +48,11 @@ public record UpdateVersion(
         this(versionNumber, fileName, downloadUrl, null, null, fileSize, sourceName);
     }
 
+    /** False for versions that are only announced, like the ones from SpigotMC: there is no file to fetch. */
+    public boolean isDownloadable() {
+        return fileName != null && !fileName.isBlank() && downloadUrl != null && !downloadUrl.isBlank();
+    }
+
     public boolean hasHash() {
         return hash != null && !hash.isBlank() && hashAlgorithm != null && !hashAlgorithm.isBlank();
     }

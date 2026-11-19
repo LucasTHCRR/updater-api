@@ -93,7 +93,9 @@ public final class UpdaterAPI {
                 UpdateVersion candidate = provider.fetchLatest(minecraftVersion, acceptedTypes);
                 if (candidate == null) continue;
 
-                if (best == null || Versions.compare(candidate.versionNumber(), best.versionNumber()) > 0) {
+                // A version with a file wins a tie against one that is only announced
+                int order = best == null ? 1 : Versions.compare(candidate.versionNumber(), best.versionNumber());
+                if (order > 0 || (order == 0 && !best.isDownloadable() && candidate.isDownloadable())) {
                     best = candidate;
                 }
             } catch (Exception e) {

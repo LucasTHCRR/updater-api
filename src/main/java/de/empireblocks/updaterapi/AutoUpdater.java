@@ -42,7 +42,7 @@ import java.util.logging.Level;
  */
 public final class AutoUpdater {
 
-    public enum Status { DISABLED, UP_TO_DATE, ALREADY_STAGED, STAGED, FAILED }
+    public enum Status { DISABLED, UP_TO_DATE, ALREADY_STAGED, STAGED, NOTIFY_ONLY, FAILED }
 
     /** Outcome of one run, plus a line suitable for a command sender. */
     public record Result(Status status, String version, String detail) {}
@@ -100,6 +100,10 @@ public final class AutoUpdater {
     private Result doStage(UpdateVersion version, File ownJar, File updateFolder) {
         if (version == null) {
             return new Result(Status.FAILED, null, "no version information available (run the check first)");
+        }
+        if (!version.isDownloadable()) {
+            // SpigotMC only tells the version, the file has to be fetched by hand
+            return new Result(Status.NOTIFY_ONLY, version.versionNumber(), version.downloadUrl());
         }
         if (ownJar == null || !ownJar.isFile()) {
             return new Result(Status.FAILED, version.versionNumber(),
@@ -166,6 +170,8 @@ public final class AutoUpdater {
             }
             case ALREADY_STAGED -> logger.info(pluginDisplayName + " " + result.version()
                     + " is already waiting in the update folder - restart to apply it.");
+            case NOTIFY_ONLY -> logger.info(pluginDisplayName + " " + result.version()
+                    + " is available, it cannot be downloaded automatically: " + result.detail());
             case FAILED -> logger.log(Level.WARNING, "Auto-update failed: " + result.detail());
             default -> { /* UP_TO_DATE and DISABLED are not worth a line */ }
         }

@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.8.0
+
+- `SpigotProvider(resourceId, userAgent)` tells the user that a newer version of a SpigotMC
+  resource exists. It asks the old `api.spigotmc.org/legacy/update.php` first and Spiget second.
+  Notification only: SpigotMC has no automatic downloads, so there is no file and no checksum.
+- `UpdateVersion.isDownloadable()` is false for such a version. `AutoUpdater` answers it with the
+  new status `NOTIFY_ONLY` and the resource URL instead of trying to download.
+- When two providers report the same version, the one with a file wins the tie.
+- `PluginUpdates.Options.spigot(resourceId)`.
+
 ## 1.7.0
 
 - Fixed: `VersionedUpgrader` lost every key behind a list written with the dash at the key's
