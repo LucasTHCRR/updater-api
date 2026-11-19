@@ -2,9 +2,11 @@
 
 A small, plugin-agnostic Java library for Bukkit/Paper plugins that unifies
 auto-update checks and downloads across platforms: **Modrinth, Hangar,
-CurseForge (optional), GitHub Releases, Codeberg/Gitea Releases, and Maven
-repositories**.
+CurseForge (optional), GitHub Releases, Codeberg/Gitea Releases, Maven
+repositories, and SpigotMC (notification only)**. It also upgrades config files
+without losing comments or the admin's own edits.
 
+[![Maven Central](https://img.shields.io/maven-central/v/dev.paperstream/updater-api?color=blue)](https://central.sonatype.com/artifact/dev.paperstream/updater-api)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Java](https://img.shields.io/badge/Java-17%2B-orange.svg)](pom.xml)
 
