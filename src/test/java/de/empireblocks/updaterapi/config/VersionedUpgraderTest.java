@@ -313,4 +313,37 @@ class VersionedUpgraderTest {
         assertTrue(nodes.get("permissions").children.containsKey("jobs.multiplier.vip"));
         assertEquals("https://example.org", nodes.get("url").inline);
     }
+
+    @Test
+    void flatListDoesNotHideTheKeysBehindIt(@TempDir Path dir) throws Exception {
+        // Bukkit schreibt Listen mit dem Strich auf der Hoehe des Schluessels
+        String old = "version: 1\nprefixes:\n  - a\nfeature: true\n";
+        String shipped = "version: 2\nprefixes:\n  - a\nfeature: true\nnewkey: false\n";
+        String user = "version: 1\nprefixes:\n- a\n- b\nfeature: true\nnewkey: true\n";
+        Path file = write(dir, user);
+
+        VersionedUpgrader.Result result = VersionedUpgrader.upgrade(file, Map.of(1, old, 2, shipped));
+
+        assertTrue(result.added().isEmpty(), result.added().toString());
+        assertEquals(1, read(file).split("newkey", -1).length - 1, read(file));
+    }
+
+    @Test
+    void everyStartVersionKeepsItsOwnBackup(@TempDir Path dir) throws Exception {
+        Path file = write(dir, V1);
+        VersionedUpgrader.upgrade(file, Map.of(1, V1, 2, V2));
+        assertTrue(Files.exists(dir.resolve("config.yml.bak-1")));
+        assertTrue(Files.exists(dir.resolve("config.yml.bak")));
+    }
+
+    @Test
+    void oldMarkerKeyIsRenamed(@TempDir Path dir) throws Exception {
+        Path file = write(dir, V1.replace("version: 1", "config-version: 1"));
+        VersionedUpgrader.Result result = VersionedUpgrader.upgradeFromResources(file,
+                name -> new java.io.ByteArrayInputStream((name.equals("v1") ? V1 : V2).getBytes(StandardCharsets.UTF_8)),
+                Map.of(1, "v1", 2, "v2"), "config-version");
+        assertNull(result.failure());
+        assertEquals(1, result.fromVersion());
+        assertTrue(read(file).startsWith("version: 2"), read(file));
+    }
 }

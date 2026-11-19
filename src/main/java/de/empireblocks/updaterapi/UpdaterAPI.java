@@ -156,6 +156,12 @@ public final class UpdaterAPI {
             return this;
         }
 
+        /** Takes the Minecraft version from the running Bukkit server, works on Paper and Spigot. */
+        public Builder detectMinecraftVersion() {
+            this.minecraftVersion = de.empireblocks.updaterapi.internal.ServerVersion.detect();
+            return this;
+        }
+
         /** Accepted version types, {"release"} by default. */
         public Builder acceptedTypes(Set<String> acceptedTypes) {
             this.acceptedTypes = acceptedTypes;

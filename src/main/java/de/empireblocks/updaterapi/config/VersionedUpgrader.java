@@ -78,12 +78,63 @@ public final class VersionedUpgrader {
             }
             text = ConfigUpgrader.setVersion(text, target);
 
+            // .bak ist immer der letzte Stand, .bak-<Version> bleibt fuer jede Ausgangsversion erhalten
             Files.copy(userFile, userFile.resolveSibling(userFile.getFileName() + ".bak"),
                     StandardCopyOption.REPLACE_EXISTING);
+            Path perVersion = userFile.resolveSibling(userFile.getFileName() + ".bak-" + from);
+            if (!Files.exists(perVersion)) Files.copy(userFile, perVersion);
             Files.writeString(userFile, crlf ? text.replace("\n", "\r\n") : text, StandardCharsets.UTF_8);
             return new Result(from, target, added, refreshed, null);
         } catch (IOException | RuntimeException e) {
             return Result.failed(e.toString());
+        }
+    }
+
+    /**
+     * The whole upgrade of a config file in one call: reads the shipped file of every version from
+     * the plugin's resources, optionally renames an older marker key to {@code version}, runs the
+     * upgrade and returns the result. {@code versionToResource} maps each version number to the
+     * resource that holds that release's default file, the newest one last.
+     *
+     * @param legacyMarker the marker key older releases used, e.g. {@code "config-version"}, or {@code null}
+     */
+    public static Result upgradeFromResources(Path userFile, java.util.function.Function<String, java.io.InputStream> resources,
+                                              Map<Integer, String> versionToResource, String legacyMarker) {
+        try {
+            if (!Files.isRegularFile(userFile)) return new Result(0, 0, List.of(), List.of(), null);
+            Map<Integer, String> shipped = new TreeMap<>();
+            for (Map.Entry<Integer, String> entry : versionToResource.entrySet()) {
+                try (java.io.InputStream in = resources.apply(entry.getValue())) {
+                    if (in == null) return Result.failed("missing resource " + entry.getValue());
+                    shipped.put(entry.getKey(), new String(in.readAllBytes(), StandardCharsets.UTF_8));
+                }
+            }
+            if (legacyMarker != null) renameMarker(userFile, legacyMarker);
+            return upgrade(userFile, shipped);
+        } catch (IOException | RuntimeException e) {
+            return Result.failed(e.toString());
+        }
+    }
+
+    // Aeltere Versionen nannten den Marker anders, die Datei bekommt ihn unter dem Namen "version"
+    static void renameMarker(Path file, String legacyKey) throws IOException {
+        String text = Files.readString(file, StandardCharsets.UTF_8);
+        if (VERSION.matcher(text).find()) return;
+        Pattern legacy = Pattern.compile("^" + Pattern.quote(legacyKey) + ":", Pattern.MULTILINE);
+        if (!legacy.matcher(text).find()) return;
+        Files.writeString(file, legacy.matcher(text).replaceFirst("version:"), StandardCharsets.UTF_8);
+    }
+
+    /** One log line for the outcome, nothing when the file was already current. */
+    public static void log(Result result, java.util.logging.Logger logger, String fileName) {
+        if (result.failure() != null) {
+            logger.warning(fileName + " could not be updated (" + result.failure() + "). The file is unchanged.");
+        } else if (!result.added().isEmpty() || !result.refreshed().isEmpty()) {
+            logger.info("Updated " + fileName + " from version " + result.fromVersion() + " to " + result.toVersion()
+                    + ": " + result.added().size() + " new entries, " + result.refreshed().size()
+                    + " refreshed texts. The previous file is kept as " + fileName + ".bak.");
+        } else if (result.fromVersion() < result.toVersion()) {
+            logger.info(fileName + " was already complete, its version marker is now up to date.");
         }
     }
 
@@ -251,8 +302,12 @@ public final class VersionedUpgrader {
             KeyLine key = indent == depth ? keyLine(trimmed) : null;
             if (key == null) { i++; continue; }
 
+            // Bukkit schreibt Listen mit dem Strich auf der Höhe des Schlüssels, das gehört zu ihm
+            String after = key.inline == null ? firstContent(lines, i + 1, to) : null;
+            boolean flatList = after != null && isDash(after) && indentOfFirst(lines, i + 1, to) == depth;
             int next = i + 1;
-            while (next < to && (ignorable(lines.get(next)) || indentOf(lines.get(next)) > depth)) next++;
+            while (next < to && (ignorable(lines.get(next)) || indentOf(lines.get(next)) > depth
+                    || (flatList && indentOf(lines.get(next)) == depth && isDash(lines.get(next).strip())))) next++;
             int end = next;
             while (end > i + 1 && ignorable(lines.get(end - 1))) end--;
             int header = i;
@@ -316,6 +371,17 @@ public final class VersionedUpgrader {
             if (!ignorable(lines.get(i))) out.append('\n').append(lines.get(i).strip());
         }
         return out.toString();
+    }
+
+    private static boolean isDash(String trimmed) {
+        return trimmed.startsWith("- ") || trimmed.equals("-");
+    }
+
+    private static int indentOfFirst(List<String> lines, int from, int to) {
+        for (int i = from; i < to; i++) {
+            if (!ignorable(lines.get(i))) return indentOf(lines.get(i));
+        }
+        return -1;
     }
 
     private static String firstContent(List<String> lines, int from, int to) {

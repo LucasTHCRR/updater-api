@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.7.0
+
+- Fixed: `VersionedUpgrader` lost every key behind a list written with the dash at the key's
+  own indentation, which is how Bukkit saves lists. Such a file got keys added a second time.
+- `VersionedUpgrader.upgradeFromResources(...)` upgrades a config in one call from the shipped
+  files in the plugin's resources and can rename an older marker key to `version`.
+  `VersionedUpgrader.log(...)` writes the outcome.
+- Every upgrade keeps `config.yml.bak` and, additionally, a `config.yml.bak-<version>` for the
+  version the file started from, which is never overwritten.
+- `PluginUpdates`: auto update in one call. User agent without a mail address, release or beta
+  channel taken from the running version, Minecraft version read from the server.
+- `UpdaterAPI.Builder.detectMinecraftVersion()` reads the version on Paper and Spigot, where
+  `Bukkit.getMinecraftVersion()` does not exist on Spigot.
+- Codeberg and GitHub releases are verified when a `<jar>.sha256` or `<jar>.sha512` asset sits
+  next to the jar. Without one it stays at the size check.
+- README: current version, the new calls and how to shade only the config package.
+
 ## 1.6.0
 
 - New `VersionedUpgrader` for files that hold content rather than settings, such as jobs,

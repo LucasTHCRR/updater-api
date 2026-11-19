@@ -59,7 +59,7 @@ Published to Codeberg's Maven registry.
 <dependency>
     <groupId>de.empireblocks</groupId>
     <artifactId>updater-api</artifactId>
-    <version>1.1.0</version>
+    <version>1.7.0</version>
 </dependency>
 ```
 
@@ -71,7 +71,7 @@ repositories {
 }
 
 dependencies {
-    implementation("de.empireblocks:updater-api:1.1.0")
+    implementation("de.empireblocks:updater-api:1.7.0")
 }
 ```
 
@@ -223,6 +223,47 @@ release rewrites a default (a reworded message, say) and the user's file still h
 default, the new one replaces it. Values the admin edited stay as they are. This is meant for
 message files.
 
+A whole config in one call, with the shipped file of every release in your resources:
+
+```java
+VersionedUpgrader.Result result = VersionedUpgrader.upgradeFromResources(file, this::getResource,
+        Map.of(1, "config-history/1.yml", 2, "config-history/2.yml", 3, "config.yml"),
+        "config-version");              // the marker key older releases used, or null
+VersionedUpgrader.log(result, getLogger(), "config.yml");
+```
+
+Every upgrade keeps `config.yml.bak` (the latest state) and one `config.yml.bak-<version>`
+per version the file started from, the latter is never overwritten. Lists written with the
+dash at the key's indentation, the way Bukkit saves them, are read correctly.
+
+## Auto update in one call
+
+```java
+PluginUpdates.autoUpdate(
+        PluginUpdates.of("MyPlugin", "Author", getDescription().getVersion(),
+                        getFile(), Bukkit.getUpdateFolderFile(), getLogger())
+                .contactUrl("https://example.org").modrinth("AANobbMI").hangar("Author", "MyPlugin"),
+        task -> Bukkit.getScheduler().runTaskAsynchronously(this, task));
+```
+
+The user agent carries a website, never a mail address. The Minecraft version is read from the
+server (Paper and Spigot). A release build follows releases only, a beta build both. Codeberg and
+GitHub releases are verified when a `<jar>.sha256` or `<jar>.sha512` asset sits next to the jar.
+
+## Using only part of it
+
+The jar has no dependencies of its own. If you only need the config upgrader, shade just that
+package and relocate it:
+
+```xml
+<filters>
+    <filter>
+        <artifact>de.empireblocks:updater-api</artifact>
+        <includes><include>de/empireblocks/updaterapi/config/**</include></includes>
+    </filter>
+</filters>
+```
+
 ## Adding providers without special-case code
 
 A provider missing required configuration reports `isEnabled() == false`
@@ -284,7 +325,7 @@ Throwing is fine - `UpdaterAPI` logs it and carries on with the other providers.
 mvn clean verify
 ```
 
-Produces `target/updater-api-1.1.0.jar` plus sources and javadoc jars, and runs
+Produces `target/updater-api-1.7.0.jar` plus sources and javadoc jars, and runs
 the unit tests.
 
 ## Licence

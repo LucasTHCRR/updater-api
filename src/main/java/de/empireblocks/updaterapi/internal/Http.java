@@ -48,6 +48,20 @@ public final class Http {
         }
     }
 
+    /** GET on {@code url}, returns the body as text. Throws on HTTP != 200. */
+    public static String getText(String url, String userAgent) throws Exception {
+        HttpURLConnection conn = open(url, userAgent, null);
+        try {
+            int code = conn.getResponseCode();
+            if (code != 200) {
+                throw new IllegalStateException(url + " responded with HTTP " + code);
+            }
+            return readBody(conn);
+        } finally {
+            conn.disconnect();
+        }
+    }
+
     private static HttpURLConnection open(String url, String userAgent, Map<String, String> headers) throws Exception {
         URI uri = URI.create(url);
         if (!"https".equalsIgnoreCase(uri.getScheme())) {

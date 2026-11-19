@@ -20,6 +20,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import de.empireblocks.updaterapi.UpdateProvider;
 import de.empireblocks.updaterapi.UpdateVersion;
+import de.empireblocks.updaterapi.internal.Checksums;
 import de.empireblocks.updaterapi.internal.Http;
 
 import java.util.Locale;
@@ -131,6 +132,10 @@ public final class CodebergProvider implements UpdateProvider {
 
                 long size = asset.has("size") ? asset.get("size").getAsLong() : -1L;
 
+                String[] checksum = Checksums.find(assets, fileName, userAgent);
+                if (checksum != null) {
+                    return new UpdateVersion(normalizeTag(tag), fileName, downloadUrl, checksum[0], checksum[1], size, name());
+                }
                 return new UpdateVersion(normalizeTag(tag), fileName, downloadUrl, size, name());
             }
         }
