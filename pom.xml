@@ -6,7 +6,7 @@
 
     <groupId>dev.paperstream</groupId>
     <artifactId>updater-api</artifactId>
-    <version>1.9.0</version>
+    <version>1.10.0</version>
     <packaging>jar</packaging>
 
     <name>updater-api</name>

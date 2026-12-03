@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.10.0
+
+- New `ConfigMerge.merge(file, oldDefault, newDefault, MergeOptions)`: adds the keys that the new default config has and the old one did not, without reading or writing a version marker.
+- `MergeOptions` has a dry run, a list of excluded keys and a backup directory of your choice.
+- `MergeResult` lists the added keys, the skipped keys with a reason, the backup file and a failure. Errors are results, not exceptions.
+- The merged text is checked before it is written: every existing key and value has to be unchanged.
+- The existing entry points behave as before.
+
 ## 1.9.0
 
 - Published to Maven Central. The coordinates are now `dev.paperstream:updater-api`

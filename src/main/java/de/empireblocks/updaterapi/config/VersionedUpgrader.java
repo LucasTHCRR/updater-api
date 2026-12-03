@@ -138,7 +138,7 @@ public final class VersionedUpgrader {
         }
     }
 
-    private record Addition(List<String> parent, Node node, String previousKey, List<String> shipped, boolean blankBefore) {}
+    record Addition(List<String> parent, Node node, String previousKey, List<String> shipped, boolean blankBefore) {}
 
     private record Refresh(List<String> path, String oldValue, Node node, List<String> shipped) {}
 
@@ -149,11 +149,11 @@ public final class VersionedUpgrader {
         List<Addition> additions = new ArrayList<>();
         List<Refresh> refreshes = new ArrayList<>();
         diff(parse(oldLines, 0, oldLines.size()), oldLines, parse(newLines, 0, newLines.size()), newLines,
-                new ArrayList<>(), refreshUntouched, additions, refreshes);
+                new ArrayList<>(), refreshUntouched, true, additions, refreshes);
 
         List<String> lines = lines(userText);
         for (Addition addition : additions) {
-            if (insert(lines, addition)) added.add(path(addition.parent, addition.node.key));
+            if (insert(lines, addition) == null) added.add(path(addition.parent, addition.node.key));
         }
         for (Refresh refresh : refreshes) {
             if (replace(lines, refresh)) refreshed.add(String.join(".", refresh.path));
@@ -161,13 +161,13 @@ public final class VersionedUpgrader {
         return String.join("\n", lines);
     }
 
-    private static void diff(Map<String, Node> oldNodes, List<String> oldLines, Map<String, Node> newNodes,
-                             List<String> newLines, List<String> path, boolean refreshUntouched,
-                             List<Addition> additions, List<Refresh> refreshes) {
+    static void diff(Map<String, Node> oldNodes, List<String> oldLines, Map<String, Node> newNodes,
+                     List<String> newLines, List<String> path, boolean refreshUntouched, boolean skipMarker,
+                     List<Addition> additions, List<Refresh> refreshes) {
         String previous = null;
         for (Node node : newNodes.values()) {
             // der Marker wird am Ende gesetzt, nicht als neuer Eintrag eingefügt
-            if (path.isEmpty() && node.key.equals("version")) {
+            if (skipMarker && path.isEmpty() && node.key.equals("version")) {
                 previous = node.key;
                 continue;
             }
@@ -178,7 +178,7 @@ public final class VersionedUpgrader {
             } else if (node.isMapping() && old.isMapping()) {
                 List<String> child = new ArrayList<>(path);
                 child.add(node.key);
-                diff(old.children, oldLines, node.children, newLines, child, refreshUntouched, additions, refreshes);
+                diff(old.children, oldLines, node.children, newLines, child, refreshUntouched, skipMarker, additions, refreshes);
             } else if (refreshUntouched && node.isLeaf() && old.isLeaf()) {
                 String before = value(old, oldLines);
                 if (!before.equals(value(node, newLines))) {
@@ -191,16 +191,18 @@ public final class VersionedUpgrader {
         }
     }
 
-    private static boolean insert(List<String> lines, Addition addition) {
+    // liefert null bei Erfolg, sonst den Grund fuer das Ueberspringen
+    static String insert(List<String> lines, Addition addition) {
         Map<String, Node> siblings = parse(lines, 0, lines.size());
         Node parent = null;
         for (String key : addition.parent) {
             Node next = siblings.get(key);
-            if (next == null || next.inline != null || next.sequence) return false;
+            if (next == null) return "parent section missing";
+            if (next.inline != null || next.sequence) return "parent is not a section";
             parent = next;
             siblings = next.children;
         }
-        if (siblings.containsKey(addition.node.key)) return false;
+        if (siblings.containsKey(addition.node.key)) return "key already present";
 
         int indent;
         if (!siblings.isEmpty()) indent = siblings.values().iterator().next().indent;
@@ -227,7 +229,7 @@ public final class VersionedUpgrader {
             block.add(shift(addition.shipped.get(i), shift));
         }
         lines.addAll(at, block);
-        return true;
+        return null;
     }
 
     private static boolean replace(List<String> lines, Refresh refresh) {
@@ -365,7 +367,7 @@ public final class VersionedUpgrader {
         return new KeyLine(key, rest, rest.isEmpty() || rest.startsWith("#") ? null : rest);
     }
 
-    private static String value(Node node, List<String> lines) {
+    static String value(Node node, List<String> lines) {
         StringBuilder out = new StringBuilder(keyLine(lines.get(node.line).strip()).rest);
         for (int i = node.line + 1; i < node.end; i++) {
             if (!ignorable(lines.get(i))) out.append('\n').append(lines.get(i).strip());
@@ -406,11 +408,11 @@ public final class VersionedUpgrader {
         return line.substring(Math.min(-by, indentOf(line)));
     }
 
-    private static List<String> lines(String text) {
+    static List<String> lines(String text) {
         return new ArrayList<>(List.of(text.replace("\r\n", "\n").split("\n", -1)));
     }
 
-    private static String path(List<String> parent, String key) {
+    static String path(List<String> parent, String key) {
         return parent.isEmpty() ? key : String.join(".", parent) + "." + key;
     }
 }

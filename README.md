@@ -228,6 +228,22 @@ Every upgrade keeps `config.yml.bak` (the latest state) and one `config.yml.bak-
 per version the file started from, the latter is never overwritten. Lists written with the
 dash at the key's indentation, the way Bukkit saves them, are read correctly.
 
+### Merging into config files you do not own
+
+`ConfigMerge` adds the keys a newer default config has and the older one did not. It reads and writes no version marker, so it also works on files of other plugins.
+
+```java
+MergeResult result = ConfigMerge.merge(
+        configFile,      // the server's config.yml
+        oldDefault,      // default config of the version it was last compared with
+        newDefault,      // default config of the installed version
+        MergeOptions.defaults()
+                .withBackupDir(backupFolder)
+                .withExcludeKeys(Set.of("retired-option")));
+```
+
+`MergeOptions.preview()` computes the result and writes nothing. `MergeResult` has `added()`, `skipped()` (with a reason), `backup()` and `failure()`. Errors are results, not exceptions. Before anything is written, the merged text is checked: every existing key and value has to be unchanged.
+
 ## Auto update in one call
 
 ```java
